@@ -3,9 +3,9 @@
 [Description]
 
 ## Group Members
-- **John Doe**: jd19@fsu.edu
-- **Jane Smith**: js19@fsu.edu
-- **Alex Brown**: ab19@fsu.edu
+- **Matthew Koziol**: mrk22i@fsu.edu
+- **Mehdi Elaoufir**: ee23f@fsu.edu
+- **Samson Shields**: sjs23g@fsu.edu
 ## Division of Labor
 
 ### Part 1: Mounting the Image
