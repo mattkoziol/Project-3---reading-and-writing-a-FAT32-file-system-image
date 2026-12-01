@@ -28,6 +28,16 @@ static int run_command(tokenlist *tokens)
         if (check_args(tokens, 1))
             cmd_info();
     }
+    else if (strcmp(cmd, "ls") == 0)
+    {
+        if (check_args(tokens, 1))
+            cmd_ls();
+    }
+    else if (strcmp(cmd, "cd") == 0)
+    {
+        if (check_args(tokens, 2))
+            cmd_cd(tokens->items[1]);
+    }
     else
     {
         printf("Error: unknown command '%s'\n", cmd);

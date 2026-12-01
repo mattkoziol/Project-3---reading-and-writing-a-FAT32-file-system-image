@@ -61,6 +61,10 @@ typedef struct __attribute__((packed))
 #define ATTR_ARCHIVE 0x20
 #define ATTR_LONG_NAME 0x0F
 
+#define DIR_ENTRY_FREE 0xE5       /* DIR_Name[0]: entry was deleted */
+#define DIR_ENTRY_END 0x00        /* DIR_Name[0]: no more entries after this */
+#define FAT_EOC_MIN 0x0FFFFFF8    /* FAT value >= this means end of chain */
+#define FAT_ENTRY_MASK 0x0FFFFFFF /* FAT32 only uses the low 28 bits */
 #define MAX_PATH_LEN 512
 
 /* Shared state of the mounted image */
@@ -76,6 +80,15 @@ void unmount_image(void);
 
 /* Accessor helpers (fat32.c) */
 uint32_t first_data_sector(void);
+uint32_t cluster_size(void);
+long cluster_to_offset(uint32_t cluster);
+uint32_t get_next_cluster(uint32_t cluster);
+int is_end_of_chain(uint32_t cluster);
+uint32_t entry_first_cluster(const DirEntry *entry);
+void entry_name_to_str(const DirEntry *entry, char *out);
+long find_entry(uint32_t dir_cluster, const char *name, DirEntry *out);
 
 /* Commands */
-void cmd_info(void); /* info.c */
+void cmd_info(void);              /* info.c */
+void cmd_ls(void);                /* navigation.c */
+void cmd_cd(const char *dirname); /* navigation.c */
