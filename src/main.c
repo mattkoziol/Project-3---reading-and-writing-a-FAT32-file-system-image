@@ -1,0 +1,72 @@
+#include "fat32.h"
+#include "lexer.h"
+#include <string.h>
+
+/* Print an error if the command got the wrong number of arguments */
+static int check_args(tokenlist *tokens, size_t expected)
+{
+    if (tokens->size != expected)
+    {
+        printf("Error: '%s' expects %zu argument(s)\n", tokens->items[0], expected - 1);
+        return 0;
+    }
+    return 1;
+}
+
+/* Run one command. Returns 1 if the shell should exit. */
+static int run_command(tokenlist *tokens)
+{
+    const char *cmd = tokens->items[0];
+
+    if (strcmp(cmd, "exit") == 0)
+    {
+        if (check_args(tokens, 1))
+            return 1;
+    }
+    else if (strcmp(cmd, "info") == 0)
+    {
+        if (check_args(tokens, 1))
+            cmd_info();
+    }
+    else
+    {
+        printf("Error: unknown command '%s'\n", cmd);
+    }
+    return 0;
+}
+
+int main(int argc, char *argv[])
+{
+    if (argc != 2)
+    {
+        fprintf(stderr, "Usage: %s [FAT32 image]\n", argv[0]);
+        return 1;
+    }
+    if (mount_image(argv[1]) != 0)
+        return 1;
+
+    int done = 0;
+    while (!done)
+    {
+        printf("%s/%s> ", img_name, cwd_path);
+        fflush(stdout);
+
+        char *input = get_input();
+        if (feof(stdin) && input[0] == '\0')
+        { /* Ctrl-D: treat as exit */
+            free(input);
+            printf("\n");
+            break;
+        }
+
+        tokenlist *tokens = get_tokens(input);
+        if (tokens->size > 0)
+            done = run_command(tokens);
+
+        free(input);
+        free_tokens(tokens);
+    }
+
+    unmount_image();
+    return 0;
+}
