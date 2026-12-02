@@ -38,6 +38,16 @@ static int run_command(tokenlist *tokens)
         if (check_args(tokens, 2))
             cmd_cd(tokens->items[1]);
     }
+    else if (strcmp(cmd, "mkdir") == 0)
+    {
+        if (check_args(tokens, 2))
+            cmd_mkdir(tokens->items[1]);
+    }
+    else if (strcmp(cmd, "creat") == 0)
+    {
+        if (check_args(tokens, 2))
+            cmd_creat(tokens->items[1]);
+    }
     else
     {
         printf("Error: unknown command '%s'\n", cmd);

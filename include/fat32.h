@@ -65,6 +65,7 @@ typedef struct __attribute__((packed))
 #define DIR_ENTRY_END 0x00        /* DIR_Name[0]: no more entries after this */
 #define FAT_EOC_MIN 0x0FFFFFF8    /* FAT value >= this means end of chain */
 #define FAT_ENTRY_MASK 0x0FFFFFFF /* FAT32 only uses the low 28 bits */
+#define FAT_EOC 0x0FFFFFFF        /* value written to mark end of chain */
 #define MAX_PATH_LEN 512
 
 /* Shared state of the mounted image */
@@ -88,7 +89,15 @@ uint32_t entry_first_cluster(const DirEntry *entry);
 void entry_name_to_str(const DirEntry *entry, char *out);
 long find_entry(uint32_t dir_cluster, const char *name, DirEntry *out);
 
+/* Write helpers (fat32.c) */
+void set_fat_entry(uint32_t cluster, uint32_t value);
+uint32_t allocate_cluster(void);
+long find_free_entry_slot(uint32_t dir_cluster);
+int write_entry(long offset, const DirEntry *entry);
+
 /* Commands */
 void cmd_info(void);              /* info.c */
 void cmd_ls(void);                /* navigation.c */
 void cmd_cd(const char *dirname); /* navigation.c */
+void cmd_mkdir(const char *dirname);  /* create.c */
+void cmd_creat(const char *filename); /* create.c */

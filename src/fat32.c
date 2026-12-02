@@ -166,3 +166,148 @@ long find_entry(uint32_t dir_cluster, const char *name, DirEntry *out)
     }
     return -1;
 }
+
+/* ---------- Write helpers (used by create / update / delete) ---------- */
+
+#define FSI_LEAD_SIG 0x41615252
+#define FSI_STRUC_SIG 0x61417272
+#define FSI_UNKNOWN 0xFFFFFFFF
+
+/* Total number of data clusters; valid cluster numbers are 2..count+1 */
+static uint32_t data_cluster_count(void)
+{
+    return (bpb.BPB_TotSec32 - first_data_sector()) / bpb.BPB_SecPerClus;
+}
+
+/* Write value into the FAT entry for cluster N in every copy of the FAT.
+ * The top 4 bits of an existing entry are reserved and are preserved. */
+void set_fat_entry(uint32_t cluster, uint32_t value)
+{
+    long saved_pos = ftell(img_fp);
+
+    for (uint32_t fat = 0; fat < bpb.BPB_NumFATs; fat++)
+    {
+        long fat_offset = ((long)bpb.BPB_RsvdSecCnt + (long)fat * bpb.BPB_FATSz32) * bpb.BPB_BytsPerSec + (long)cluster * 4;
+        uint32_t old = 0;
+
+        fseek(img_fp, fat_offset, SEEK_SET);
+        if (fread(&old, sizeof(old), 1, img_fp) != 1)
+            old = 0;
+
+        uint32_t new_val = (old & ~FAT_ENTRY_MASK) | (value & FAT_ENTRY_MASK);
+        fseek(img_fp, fat_offset, SEEK_SET);
+        fwrite(&new_val, sizeof(new_val), 1, img_fp);
+    }
+    fflush(img_fp);
+    fseek(img_fp, saved_pos, SEEK_SET);
+}
+
+/* Adjust the FSInfo free-cluster count by delta and record a next-free hint.
+ * Does nothing if the FSInfo sector is missing or its signatures are wrong. */
+static void update_fsinfo(int32_t delta, uint32_t next_free_hint)
+{
+    if (bpb.BPB_FSInfo == 0 || bpb.BPB_FSInfo == 0xFFFF)
+        return;
+
+    long base = (long)bpb.BPB_FSInfo * bpb.BPB_BytsPerSec;
+    uint32_t lead_sig = 0, struc_sig = 0, free_count = 0;
+
+    fseek(img_fp, base, SEEK_SET);
+    if (fread(&lead_sig, 4, 1, img_fp) != 1 || lead_sig != FSI_LEAD_SIG)
+        return;
+    fseek(img_fp, base + 484, SEEK_SET);
+    if (fread(&struc_sig, 4, 1, img_fp) != 1 || struc_sig != FSI_STRUC_SIG)
+        return;
+    if (fread(&free_count, 4, 1, img_fp) != 1)
+        return;
+
+    if (free_count != FSI_UNKNOWN)
+    {
+        free_count += delta;
+        fseek(img_fp, base + 488, SEEK_SET);
+        fwrite(&free_count, 4, 1, img_fp);
+    }
+    fseek(img_fp, base + 492, SEEK_SET);
+    fwrite(&next_free_hint, 4, 1, img_fp);
+    fflush(img_fp);
+}
+
+/* Find a free cluster, mark it end-of-chain in the FAT, and zero its
+ * contents. Returns the cluster number, or 0 if the disk is full. */
+uint32_t allocate_cluster(void)
+{
+    uint32_t last = data_cluster_count() + 1;
+    long saved_pos = ftell(img_fp);
+
+    for (uint32_t cluster = 2; cluster <= last; cluster++)
+    {
+        if (get_next_cluster(cluster) != 0)
+            continue;
+
+        set_fat_entry(cluster, FAT_EOC);
+
+        /* Zero the cluster so stale data never looks like directory entries */
+        uint32_t size = cluster_size();
+        uint8_t zero[512] = {0};
+        fseek(img_fp, cluster_to_offset(cluster), SEEK_SET);
+        for (uint32_t written = 0; written < size; written += sizeof(zero))
+        {
+            uint32_t chunk = size - written < sizeof(zero) ? size - written : sizeof(zero);
+            fwrite(zero, 1, chunk, img_fp);
+        }
+        fflush(img_fp);
+
+        update_fsinfo(-1, cluster + 1 <= last ? cluster + 1 : 2);
+        fseek(img_fp, saved_pos, SEEK_SET);
+        return cluster;
+    }
+
+    fseek(img_fp, saved_pos, SEEK_SET);
+    return 0;
+}
+
+/* Return the byte offset of an unused 32-byte slot in the directory that
+ * starts at dir_cluster. If every cluster is full, a new cluster is linked
+ * onto the end of the chain. Returns -1 if the disk is full. */
+long find_free_entry_slot(uint32_t dir_cluster)
+{
+    uint32_t entries_per_cluster = cluster_size() / sizeof(DirEntry);
+    uint32_t cluster = dir_cluster;
+    uint32_t last_cluster = dir_cluster;
+    DirEntry entry;
+
+    while (!is_end_of_chain(cluster))
+    {
+        long base = cluster_to_offset(cluster);
+
+        for (uint32_t i = 0; i < entries_per_cluster; i++)
+        {
+            long offset = base + (long)i * sizeof(DirEntry);
+            fseek(img_fp, offset, SEEK_SET);
+            if (fread(&entry, sizeof(DirEntry), 1, img_fp) != 1)
+                return -1;
+
+            if (entry.DIR_Name[0] == DIR_ENTRY_END || entry.DIR_Name[0] == DIR_ENTRY_FREE)
+                return offset;
+        }
+        last_cluster = cluster;
+        cluster = get_next_cluster(cluster);
+    }
+
+    /* Directory is full: grow it by one (zeroed) cluster */
+    uint32_t new_cluster = allocate_cluster();
+    if (new_cluster == 0)
+        return -1;
+    set_fat_entry(last_cluster, new_cluster);
+    return cluster_to_offset(new_cluster);
+}
+
+/* Write a directory entry at the given byte offset in the image */
+int write_entry(long offset, const DirEntry *entry)
+{
+    fseek(img_fp, offset, SEEK_SET);
+    if (fwrite(entry, sizeof(DirEntry), 1, img_fp) != 1)
+        return -1;
+    fflush(img_fp);
+    return 0;
+}
