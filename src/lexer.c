@@ -53,11 +53,27 @@ tokenlist *get_tokens(char *input)
 	char *buf = (char *)malloc(strlen(input) + 1);
 	strcpy(buf, input);
 	tokenlist *tokens = new_tokenlist();
-	char *tok = strtok(buf, " ");
-	while (tok != NULL)
+	char *p = buf;
+	while (*p != '\0')
 	{
-		add_token(tokens, tok);
-		tok = strtok(NULL, " ");
+		while (*p == ' ')
+			p++;
+		if (*p == '\0')
+			break;
+
+		/* a token starting with " runs to the closing ", spaces included */
+		char end = ' ';
+		if (*p == '"')
+		{
+			end = '"';
+			p++;
+		}
+		char *start = p;
+		while (*p != '\0' && *p != end)
+			p++;
+		if (*p != '\0')
+			*p++ = '\0';
+		add_token(tokens, start);
 	}
 	free(buf);
 	return tokens;

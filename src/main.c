@@ -48,6 +48,41 @@ static int run_command(tokenlist *tokens)
         if (check_args(tokens, 2))
             cmd_creat(tokens->items[1]);
     }
+    else if (strcmp(cmd, "open") == 0)
+    {
+        if (check_args(tokens, 3))
+            cmd_open(tokens->items[1], tokens->items[2]);
+    }
+    else if (strcmp(cmd, "close") == 0)
+    {
+        if (check_args(tokens, 2))
+            cmd_close(tokens->items[1]);
+    }
+    else if (strcmp(cmd, "lsof") == 0)
+    {
+        if (check_args(tokens, 1))
+            cmd_lsof();
+    }
+    else if (strcmp(cmd, "lseek") == 0)
+    {
+        if (check_args(tokens, 3))
+            cmd_lseek(tokens->items[1], tokens->items[2]);
+    }
+    else if (strcmp(cmd, "read") == 0)
+    {
+        if (check_args(tokens, 3))
+            cmd_read(tokens->items[1], tokens->items[2]);
+    }
+    else if (strcmp(cmd, "write") == 0)
+    {
+        if (check_args(tokens, 3))
+            cmd_write(tokens->items[1], tokens->items[2]);
+    }
+    else if (strcmp(cmd, "mv") == 0)
+    {
+        if (check_args(tokens, 3))
+            cmd_mv(tokens->items[1], tokens->items[2]);
+    }
     else
     {
         printf("Error: unknown command '%s'\n", cmd);

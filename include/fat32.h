@@ -67,6 +67,21 @@ typedef struct __attribute__((packed))
 #define FAT_ENTRY_MASK 0x0FFFFFFF /* FAT32 only uses the low 28 bits */
 #define FAT_EOC 0x0FFFFFFF        /* value written to mark end of chain */
 #define MAX_PATH_LEN 512
+#define MAX_OPEN_FILES 10
+
+/* One slot of the open-file table. A file is identified by the byte offset
+ * of its directory entry in the image, which is unique per file; its size
+ * and first cluster are always re-read from that entry, never cached. */
+typedef struct
+{
+    int in_use;
+    long entry_offset;             /* where the file's directory entry lives */
+    uint32_t dir_cluster;          /* directory the file was opened from */
+    uint32_t offset;               /* current read/write position */
+    char mode[3];                  /* "r", "w", "rw" or "wr" */
+    char name[13];
+    char path[MAX_PATH_LEN + 260]; /* image name + directory at open time */
+} OpenFile;
 
 /* Shared state of the mounted image */
 extern FILE *img_fp;
@@ -94,6 +109,14 @@ void set_fat_entry(uint32_t cluster, uint32_t value);
 uint32_t allocate_cluster(void);
 long find_free_entry_slot(uint32_t dir_cluster);
 int write_entry(long offset, const DirEntry *entry);
+void delete_entry(uint32_t dir_cluster, long entry_offset);
+void chain_io(uint32_t first_cluster, uint32_t pos, uint8_t *buf, uint32_t n, int writing);
+int str_to_short_name(const char *name, uint8_t out[11]); /* create.c */
+
+/* Open-file table (openfile.c) */
+OpenFile *find_open_file(long entry_offset);
+int dir_has_open_files(uint32_t dir_cluster);
+OpenFile *lookup_open_file(const char *name, DirEntry *entry);
 
 /* Commands */
 void cmd_info(void);              /* info.c */
@@ -101,3 +124,10 @@ void cmd_ls(void);                /* navigation.c */
 void cmd_cd(const char *dirname); /* navigation.c */
 void cmd_mkdir(const char *dirname);  /* create.c */
 void cmd_creat(const char *filename); /* create.c */
+void cmd_open(const char *filename, const char *flag);    /* openfile.c */
+void cmd_close(const char *filename);                     /* openfile.c */
+void cmd_lsof(void);                                      /* openfile.c */
+void cmd_lseek(const char *filename, const char *offset); /* openfile.c */
+void cmd_read(const char *filename, const char *size);    /* openfile.c */
+void cmd_write(const char *filename, const char *string); /* update.c */
+void cmd_mv(const char *src, const char *dest);           /* update.c */

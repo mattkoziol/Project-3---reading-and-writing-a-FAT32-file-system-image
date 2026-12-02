@@ -187,7 +187,8 @@ void set_fat_entry(uint32_t cluster, uint32_t value)
 
     for (uint32_t fat = 0; fat < bpb.BPB_NumFATs; fat++)
     {
-        long fat_offset = ((long)bpb.BPB_RsvdSecCnt + (long)fat * bpb.BPB_FATSz32) * bpb.BPB_BytsPerSec + (long)cluster * 4;
+        long fat_sector = (long)bpb.BPB_RsvdSecCnt + (long)fat * bpb.BPB_FATSz32;
+        long fat_offset = fat_sector * bpb.BPB_BytsPerSec + (long)cluster * 4;
         uint32_t old = 0;
 
         fseek(img_fp, fat_offset, SEEK_SET);
@@ -310,4 +311,78 @@ int write_entry(long offset, const DirEntry *entry)
         return -1;
     fflush(img_fp);
     return 0;
+}
+
+/* Mark the directory entry at entry_offset (inside the directory starting
+ * at dir_cluster) as deleted, together with any long-name entries that
+ * sit directly in front of it and would otherwise be left orphaned. */
+void delete_entry(uint32_t dir_cluster, long entry_offset)
+{
+    uint32_t entries_per_cluster = cluster_size() / sizeof(DirEntry);
+    long doomed[21]; /* a long name uses at most 20 entries, plus the entry */
+    int count = 0;
+    DirEntry entry;
+
+    for (uint32_t cluster = dir_cluster; !is_end_of_chain(cluster);
+         cluster = get_next_cluster(cluster))
+    {
+        for (uint32_t i = 0; i < entries_per_cluster; i++)
+        {
+            long offset = cluster_to_offset(cluster) + (long)i * sizeof(DirEntry);
+            fseek(img_fp, offset, SEEK_SET);
+            if (fread(&entry, sizeof(DirEntry), 1, img_fp) != 1)
+                return;
+
+            int is_long_name = entry.DIR_Name[0] != DIR_ENTRY_FREE &&
+                               (entry.DIR_Attr & ATTR_LONG_NAME) == ATTR_LONG_NAME;
+            if (offset != entry_offset && !is_long_name)
+            {
+                count = 0; /* a different file: forget its long-name run */
+                continue;
+            }
+            if (count < 21)
+                doomed[count++] = offset;
+            if (offset != entry_offset)
+                continue;
+
+            for (int j = 0; j < count; j++)
+            {
+                fseek(img_fp, doomed[j], SEEK_SET);
+                fputc(DIR_ENTRY_FREE, img_fp);
+            }
+            fflush(img_fp);
+            return;
+        }
+    }
+}
+
+/* Read (writing == 0) or write n bytes at byte position pos of the file
+ * whose cluster chain starts at first_cluster, crossing cluster boundaries
+ * as needed. The chain must already be long enough to cover pos + n. */
+void chain_io(uint32_t first_cluster, uint32_t pos, uint8_t *buf, uint32_t n, int writing)
+{
+    uint32_t size = cluster_size();
+    uint32_t cluster = first_cluster;
+    uint32_t in_cluster = pos % size; /* position inside the current cluster */
+
+    for (uint32_t skip = pos / size; skip > 0; skip--)
+        cluster = get_next_cluster(cluster);
+
+    while (n > 0 && !is_end_of_chain(cluster))
+    {
+        uint32_t chunk = n < size - in_cluster ? n : size - in_cluster;
+
+        fseek(img_fp, cluster_to_offset(cluster) + in_cluster, SEEK_SET);
+        if (writing)
+            fwrite(buf, 1, chunk, img_fp);
+        else if (fread(buf, 1, chunk, img_fp) != chunk)
+            return;
+
+        buf += chunk;
+        n -= chunk;
+        in_cluster = 0;
+        cluster = get_next_cluster(cluster);
+    }
+    if (writing)
+        fflush(img_fp);
 }

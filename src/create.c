@@ -14,7 +14,7 @@ static int is_valid_name_char(char c)
 
 /* Convert "file.txt" into the padded 11-byte form "FILE    TXT".
  * Returns 0 on success, -1 if the name is not a valid 8.3 name. */
-static int str_to_short_name(const char *name, uint8_t out[11])
+int str_to_short_name(const char *name, uint8_t out[11])
 {
     memset(out, ' ', 11);
 
@@ -56,7 +56,8 @@ static void stamp_times(DirEntry *entry)
     struct tm tm_now;
     localtime_r(&now, &tm_now);
 
-    uint16_t date = (uint16_t)(((tm_now.tm_year - 80) << 9) | ((tm_now.tm_mon + 1) << 5) | tm_now.tm_mday);
+    uint16_t date = (uint16_t)(((tm_now.tm_year - 80) << 9) | ((tm_now.tm_mon + 1) << 5) |
+                               tm_now.tm_mday);
     uint16_t tod = (uint16_t)((tm_now.tm_hour << 11) | (tm_now.tm_min << 5) | (tm_now.tm_sec / 2));
 
     entry->DIR_CrtTimeTenth = (uint8_t)((tm_now.tm_sec % 2) * 100);
@@ -68,7 +69,8 @@ static void stamp_times(DirEntry *entry)
 }
 
 /* Build a fresh directory entry */
-static void build_entry(DirEntry *entry, const uint8_t name[11], uint8_t attr, uint32_t first_cluster)
+static void build_entry(DirEntry *entry, const uint8_t name[11], uint8_t attr,
+                        uint32_t first_cluster)
 {
     memset(entry, 0, sizeof(*entry));
     memcpy(entry->DIR_Name, name, 11);
