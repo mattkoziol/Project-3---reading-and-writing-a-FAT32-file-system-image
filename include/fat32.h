@@ -110,6 +110,7 @@ uint32_t allocate_cluster(void);
 long find_free_entry_slot(uint32_t dir_cluster);
 int write_entry(long offset, const DirEntry *entry);
 void delete_entry(uint32_t dir_cluster, long entry_offset);
+void free_chain(uint32_t first_cluster);
 void chain_io(uint32_t first_cluster, uint32_t pos, uint8_t *buf, uint32_t n, int writing);
 int str_to_short_name(const char *name, uint8_t out[11]); /* create.c */
 
@@ -131,3 +132,6 @@ void cmd_lseek(const char *filename, const char *offset); /* openfile.c */
 void cmd_read(const char *filename, const char *size);    /* openfile.c */
 void cmd_write(const char *filename, const char *string); /* update.c */
 void cmd_mv(const char *src, const char *dest);           /* update.c */
+void cmd_rm(const char *filename);                        /* delete.c */
+void cmd_rmdir(const char *dirname);                      /* delete.c */
+void cmd_rm_recursive(const char *name);                  /* delete.c */
