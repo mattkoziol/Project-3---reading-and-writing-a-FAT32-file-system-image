@@ -83,6 +83,18 @@ static int run_command(tokenlist *tokens)
         if (check_args(tokens, 3))
             cmd_mv(tokens->items[1], tokens->items[2]);
     }
+    else if (strcmp(cmd, "rm") == 0)
+    {
+        if (tokens->size == 3 && strcmp(tokens->items[1], "-r") == 0)
+            cmd_rm_recursive(tokens->items[2]);
+        else if (check_args(tokens, 2))
+            cmd_rm(tokens->items[1]);
+    }
+    else if (strcmp(cmd, "rmdir") == 0)
+    {
+        if (check_args(tokens, 2))
+            cmd_rmdir(tokens->items[1]);
+    }
     else
     {
         printf("Error: unknown command '%s'\n", cmd);

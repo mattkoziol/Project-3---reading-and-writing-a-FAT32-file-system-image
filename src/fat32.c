@@ -267,6 +267,25 @@ uint32_t allocate_cluster(void)
     return 0;
 }
 
+/* Mark every cluster in the chain starting at first_cluster free in the FAT
+ * and add them back to the FSInfo free count. A first cluster of 0 (an empty
+ * file) is a no-op. */
+void free_chain(uint32_t first_cluster)
+{
+    uint32_t last = data_cluster_count() + 1;
+    int32_t freed = 0;
+
+    for (uint32_t cluster = first_cluster; !is_end_of_chain(cluster) && cluster <= last;)
+    {
+        uint32_t next = get_next_cluster(cluster);
+        set_fat_entry(cluster, 0);
+        freed++;
+        cluster = next;
+    }
+    if (freed > 0)
+        update_fsinfo(freed, first_cluster);
+}
+
 /* Return the byte offset of an unused 32-byte slot in the directory that
  * starts at dir_cluster. If every cluster is full, a new cluster is linked
  * onto the end of the chain. Returns -1 if the disk is full. */
