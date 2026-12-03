@@ -1,6 +1,7 @@
 ## Division of labor:
 
 Mehdi: Part 1 and Part 2
+Samson: Part 3 and part 6
 
 ## File listing:
 
