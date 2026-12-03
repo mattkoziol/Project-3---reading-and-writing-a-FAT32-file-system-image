@@ -1,83 +1,68 @@
-# FAT32 File System Utility
+## Division of labor:
 
-[Description]
+Mehdi: Part 1 and Part 2
 
-## Group Members
-- **Matthew Koziol**: mrk22i@fsu.edu
-- **Mehdi Elaoufir**: ee23f@fsu.edu
-- **Samson Shields**: sjs23g@fsu.edu
-## Division of Labor
+## File listing:
 
-### Part 1: Mounting the Image
-- **Responsibilities**: [Description]
-- **Assigned to**: John Doe
-
-### Part 2: Navigation
-- **Responsibilities**: [Description]
-- **Assigned to**: Jane Smith
-
-### Part 3: Create
-- **Responsibilities**: [Description]
-- **Assigned to**: Alex Brown
-
-### Part 4: Read
-- **Responsibilities**: [Description]
-- **Assigned to**: Alex Brown, Jane Smith
-
-### Part 5: Update
-- **Responsibilities**: [Description]
-- **Assigned to**: Alex Brown, Jane Smith
-
-### Part 6: Delete
-- **Responsibilities**: [Description]
-- **Assigned to**: Jane Smith
-
-### Extra Credit
-- **Responsibilities**: [Description]
-- **Assigned to**: Alex Brown
-
-## File Listing
-```
-filesys/
+Project-3---reading-and-writing-a-FAT32-file-system-image/
 │
 ├── src/
-│ ├── lexer.c
-│ └── ...
+│ ├── main.c # Shell loop, argument check, command dispatch
+│ ├── lexer.c # Input tokenizer (from Project 1)
+│ ├── fat32.c # Mount/unmount, shared FAT32 helpers (cluster math,
+│ │ # FAT lookup/allocation, directory entry search/write)
+│ ├── info.c # info
+│ ├── navigation.c # cd, ls
+│ ├── create.c # mkdir, creat
+│ ├── openfile.c # open, close, lsof, lseek, read
+│ ├── update.c # write, mv
+│ └── delete.c # rm, rmdir
 │
 ├── include/
-│ └── lexer.h
-│ └── ...
+│ ├── fat32.h # BPB/directory entry structs, constants, shared prototypes
+│ └── lexer.h # Tokenizer types and prototypes
 │
-├── README.md
-└── Makefile
-```
-## How to Compile & Execute
+├── .gitignore
+├── Makefile # Builds bin/filesys
+└── README.md
+
+## Description of how to compile and run program:
 
 ### Requirements
-- **Compiler**: e.g., `gcc` for C/C++, `rustc` for Rust.
-- **Dependencies**: List any libraries or frameworks necessary (rust only).
+
+- **Compiler**: `gcc` (C99)
+- **Dependencies**: None (standard C library only)
+- **Image**: a FAT32 image file (e.g. `fat32.img`)
 
 ### Compilation
-For a C/C++ example:
+
+From the project root:
+
 ```bash
 make
 ```
-This will build the executable in ...
-### Execution
+
+This compiles each file in `src/` into `obj/` and links them into the executable `bin/filesys`.
+
+To remove compiled files:
+
 ```bash
-make run
+make clean
 ```
-This will run the program ...
 
-## Bugs
-- **Bug 1**: This is bug 1.
-- **Bug 2**: This is bug 2.
-- **Bug 3**: This is bug 3.
+### Execution
 
-## Extra Credit
-- **Extra Credit 1**: [Extra Credit Option]
-- **Extra Credit 2**: [Extra Credit Option]
-- **Extra Credit 3**: [Extra Credit Option]
+```bash
+./bin/filesys fat32.img
+```
 
-## Considerations
-[Description]
+This mounts the given FAT32 image and opens a shell with the prompt `[IMAGE_NAME]/[PATH_IN_IMAGE]/>`
+(e.g. `fat32.img/>` at the root, `fat32.img/RED/>` inside `RED`). Enter commands at the prompt;
+type `exit` to close the image and quit.
+
+Supported commands: `info`, `exit`, `ls`, `cd`, `mkdir`, `creat`, `open`, `close`, `lsof`,
+`lseek`, `read`, `write`, `mv`, `rm`, `rmdir`.
+
+## AI use:
+
+Mehdi - I used Claude to help me complete my parts of the project: mounting the image, info, exit, ls, and cd. It walked me through the work step by step, gave me the code for each part, and explained how it connected to the FAT32 spec and the lecture slides. I added each step to the project myself, then compiled and tested it on the provided image to make sure it worked before moving on. When I ran into problems, like build errors, I worked through them with Claude's help until everything ran correctly.
