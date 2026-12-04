@@ -1,6 +1,7 @@
 ## Division of labor:
 
 Mehdi: Part 1 and Part 2
+Matthew: Part 4 and Part 5
 Samson: Part 3 and part 6
 
 ## File listing:
@@ -69,3 +70,5 @@ Supported commands: `info`, `exit`, `ls`, `cd`, `mkdir`, `creat`, `open`, `close
 Mehdi - I used Claude to help me complete my parts of the project: mounting the image, info, exit, ls, and cd. It walked me through the work step by step, gave me the code for each part, and explained how it connected to the FAT32 spec and the lecture slides. I added each step to the project myself, then compiled and tested it on the provided image to make sure it worked before moving on. When I ran into problems, like build errors, I worked through them with Claude's help until everything ran correctly.
 
 Samson - I used Claude to help me complete my parts of the project during parts 3 and 6 covering the create and delete steps. It helped me to better understand the concepts, assist in my solution, and refactor my previous code. I compiled and tested each step on the provided image to make sure it worked and that I understood its functionality. I used Claude to create separate unit tests and also to help debug when errors occurred, 
+
+Matthew - I used Claude to help me complete my parts of the project: Part 4 (open, close, lsof, lseek, read) and Part 5 (write, mv). It helped me write the code for each command and the shared helpers they needed (the open file table, following and extending cluster chains, and updating directory entries), and explained how each piece connected to the FAT32 spec and the lecture slides. I compiled and tested the commands on the provided image to make sure they worked, and worked through any errors with Claude's help until everything ran correctly.
