@@ -67,3 +67,5 @@ Supported commands: `info`, `exit`, `ls`, `cd`, `mkdir`, `creat`, `open`, `close
 ## AI use:
 
 Mehdi - I used Claude to help me complete my parts of the project: mounting the image, info, exit, ls, and cd. It walked me through the work step by step, gave me the code for each part, and explained how it connected to the FAT32 spec and the lecture slides. I added each step to the project myself, then compiled and tested it on the provided image to make sure it worked before moving on. When I ran into problems, like build errors, I worked through them with Claude's help until everything ran correctly.
+
+Samson - I used Claude to help me complete my parts of the project during parts 3 and 6 covering the create and delete steps. It helped me to better understand the concepts, assist in my solution, and refactor my previous code. I compiled and tested each step on the provided image to make sure it worked and that I understood its functionality. I used Claude to create separate unit tests and also to help debug when errors occurred, 
